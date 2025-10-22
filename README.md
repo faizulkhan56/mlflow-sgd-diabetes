@@ -163,7 +163,130 @@ print("Best run:", runs[0].info.run_id, runs[0].data.metrics["mse"])
 
 ---
 
-## 9) Parameters — Meanings & Typical Impact on Metrics
+## 9) Theoretical Background: SGD vs Linear Regression
+
+### 9.1 Algorithm Comparison
+
+**Stochastic Gradient Descent (SGD) vs Linear Regression:**
+
+| Aspect | Linear Regression | SGD Regressor |
+|--------|------------------|---------------|
+| **Optimization** | Closed-form solution (Normal Equation) | Iterative gradient-based optimization |
+| **Memory Usage** | O(n²) - stores full covariance matrix | O(d) - only stores current parameters |
+| **Scalability** | Limited by dataset size | Handles large datasets efficiently |
+| **Convergence** | Exact solution in one step | Approximate solution after iterations |
+| **Regularization** | L2 (Ridge) only | L1, L2, Elastic Net |
+| **Learning Rate** | Not applicable | Critical hyperparameter |
+| **Online Learning** | Batch processing only | Supports online/incremental learning |
+
+### 9.2 SGD Algorithm Theory
+
+**Mathematical Foundation:**
+
+SGD minimizes the loss function L(θ) by iteratively updating parameters:
+
+```
+θ(t+1) = θ(t) - η∇L(θ(t))
+```
+
+Where:
+- **θ(t)**: Parameters at iteration t
+- **η**: Learning rate (step size)
+- **∇L(θ(t))**: Gradient of loss function
+
+**For our regression problem:**
+- **Loss Function**: Mean Squared Error (MSE) = (1/n)Σ(y_pred - y_true)²
+- **Gradient**: ∇MSE = (2/n)X^T(Xθ - y)
+- **Update Rule**: θ(t+1) = θ(t) - η∇MSE
+
+### 9.3 Key Differences from Linear Regression
+
+**1. Optimization Approach:**
+- **Linear Regression**: Solves X^TXθ = X^Ty directly
+- **SGD**: Iteratively approaches the solution using gradients
+
+**2. Computational Complexity:**
+- **Linear Regression**: O(n³) for matrix inversion
+- **SGD**: O(n×d×iterations) - much more scalable
+
+**3. Memory Requirements:**
+- **Linear Regression**: Needs to store full X^TX matrix
+- **SGD**: Only stores current parameter vector
+
+**4. Regularization:**
+- **Linear Regression**: Only L2 (Ridge) regularization
+- **SGD**: Supports L1 (Lasso), L2 (Ridge), and Elastic Net
+
+### 9.4 Hyperparameter Deep Dive
+
+**Learning Rate (η):**
+- **Theory**: Controls step size in parameter space
+- **Too High**: Oscillates around minimum, may diverge
+- **Too Low**: Slow convergence, may get stuck in local minima
+- **Optimal Range**: [0.001, 0.01] for most problems
+
+**Learning Rate Schedule:**
+- **Constant**: η(t) = η₀ (simple, stable)
+- **Inverse Scaling**: η(t) = η₀ / t^power (adaptive decay)
+- **Adaptive**: η(t) = η₀ / (1 + decay_rate × t) (exponential decay)
+
+**Regularization (α):**
+- **L1 (Lasso)**: α||θ||₁ - induces sparsity, feature selection
+- **L2 (Ridge)**: α||θ||₂² - prevents overfitting, smooth solutions
+- **Elastic Net**: α₁||θ||₁ + α₂||θ||₂² - combines both benefits
+
+**Early Stopping:**
+- **Theory**: Prevents overfitting by monitoring validation loss
+- **Validation Fraction**: Portion of training data for validation
+- **Patience**: Number of iterations without improvement before stopping
+
+### 9.5 Metrics Theoretical Foundation
+
+**Mean Squared Error (MSE):**
+```
+MSE = (1/n)Σ(y_pred - y_true)²
+```
+- **Interpretation**: Average squared prediction error
+- **Units**: Same as target variable squared
+- **Sensitive to**: Outliers (due to squaring)
+
+**R-squared (R²):**
+```
+R² = 1 - (SS_res / SS_tot)
+```
+Where:
+- SS_res = Σ(y_true - y_pred)² (residual sum of squares)
+- SS_tot = Σ(y_true - ȳ)² (total sum of squares)
+
+- **Interpretation**: Proportion of variance explained by model
+- **Range**: [0, 1] (higher is better)
+- **Limitation**: Can be negative if model is worse than mean
+
+**Mean Absolute Error (MAE):**
+```
+MAE = (1/n)Σ|y_pred - y_true|
+```
+- **Interpretation**: Average absolute prediction error
+- **Units**: Same as target variable
+- **Robust to**: Outliers (due to absolute value)
+
+### 9.6 Why SGD for This Problem?
+
+**Advantages for Diabetes Regression:**
+1. **Scalability**: Can handle larger datasets efficiently
+2. **Regularization**: L1/L2 help prevent overfitting with many features
+3. **Online Learning**: Can update model with new data
+4. **Memory Efficient**: Doesn't require storing full covariance matrix
+5. **Flexibility**: Easy to add new features or modify loss function
+
+**Trade-offs:**
+- **Convergence**: May not reach exact minimum
+- **Hyperparameter Sensitivity**: Requires tuning learning rate
+- **Stochastic Nature**: Results may vary between runs
+
+---
+
+## 10) Parameters — Meanings & Typical Impact on Metrics
 
 Below are the CLI flags supported by `mlflow_fundamentals.py`, the corresponding `SGDRegressor` args, and their practical effects on **MSE**, **R²**, and **MAE**.
 
@@ -193,7 +316,7 @@ Below are the CLI flags supported by `mlflow_fundamentals.py`, the corresponding
 
 ---
 
-## 10) Artifacts & Model Logging
+## 11) Artifacts & Model Logging
 
 The script logs:
 - `model_summary.txt` (human-readable info with **all metrics**)
@@ -210,7 +333,7 @@ preds = loaded.predict([[...]])  # same feature shape as training data
 
 ---
 
-## 11) Comparing & Selecting the Best Model
+## 12) Comparing & Selecting the Best Model
 
 1. **Sort runs by metrics** in MLflow UI:
    - **MSE ascending** (lower is better)
@@ -222,7 +345,7 @@ preds = loaded.predict([[...]])  # same feature shape as training data
 
 ---
 
-## 12) Common Errors & Fixes
+## 13) Common Errors & Fixes
 
 - **CLI says:** `No such command 'list'` for `mlflow experiments list`  
   → Use `mlflow experiments search` (newer MLflow CLI).
@@ -244,7 +367,7 @@ preds = loaded.predict([[...]])  # same feature shape as training data
 
 ---
 
-## 13) Example Results (from real runs)
+## 14) Example Results (from real runs)
 
 - `--learning-rate 0.001 --n-iterations 5000 --schedule constant` → MSE ≈ **3276.85**, R² ≈ **0.45**, MAE ≈ **45.2**
 - `--learning-rate 0.005 --schedule invscaling` → MSE ≈ **3259.59**, R² ≈ **0.46**, MAE ≈ **44.8**
@@ -254,7 +377,7 @@ preds = loaded.predict([[...]])  # same feature shape as training data
 
 ---
 
-## 14) Next Steps
+## 15) Next Steps
 
 - Add `--l1-ratio` and explore **elastic net**.
 - Try **more iterations** (`--n-iterations 5000`) with small LR.
@@ -264,7 +387,7 @@ preds = loaded.predict([[...]])  # same feature shape as training data
 
 ---
 
-## 15) Quick Reference — Key Commands
+## 16) Quick Reference — Key Commands
 
 ```bash
 # Test your setup first
