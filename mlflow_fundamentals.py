@@ -4,7 +4,7 @@ import mlflow.sklearn
 from sklearn.datasets import load_diabetes
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import SGDRegressor
-from sklearn.metrics import mean_squared_error
+from sklearn.metrics import mean_squared_error, r2_score, mean_absolute_error
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from mlflow.models import infer_signature
@@ -62,9 +62,11 @@ def main():
         # Train
         model.fit(X_train, y_train)
 
-        # Predict & metric
+        # Predict & metrics
         y_pred = model.predict(X_test)
         mse = mean_squared_error(y_test, y_pred)
+        r2 = r2_score(y_test, y_pred)
+        mae = mean_absolute_error(y_test, y_pred)
 
         # ---- Log params & metric (param keys must avoid parentheses) ----
         mlflow.log_params({
@@ -79,22 +81,29 @@ def main():
             "average": args.average,
             "random_state": args.random_state,
         })
+        # Log all metrics
         mlflow.log_metric("mse", float(mse))
+        mlflow.log_metric("r2", float(r2))
+        mlflow.log_metric("mae", float(mae))
 
         # ---- Artifacts: human-readable summary ----
         summary_text = (
             f"Model: SGDRegressor (Pipeline[StandardScaler->SGD])\n"
-            f"MSE: {mse}\n"
-            f"Learning Rate (eta0): {args.learning_rate}\n"
-            f"Iterations (max_iter): {args.n_iterations}\n"
-            f"Schedule: {args.schedule}\n"
-            f"Alpha: {args.alpha}\n"
-            f"Penalty: {args.penalty}\n"
-            f"Early Stopping: {args.early_stopping}\n"
-            f"Validation Fraction: {args.validation_fraction}\n"
-            f"n_iter_no_change: {args.n_iter_no_change}\n"
-            f"Averaged: {args.average}\n"
-            f"Random State: {args.random_state}\n"
+            f"Performance Metrics:\n"
+            f"  MSE: {mse:.4f}\n"
+            f"  R²: {r2:.4f}\n"
+            f"  MAE: {mae:.4f}\n"
+            f"\nHyperparameters:\n"
+            f"  Learning Rate (eta0): {args.learning_rate}\n"
+            f"  Iterations (max_iter): {args.n_iterations}\n"
+            f"  Schedule: {args.schedule}\n"
+            f"  Alpha: {args.alpha}\n"
+            f"  Penalty: {args.penalty}\n"
+            f"  Early Stopping: {args.early_stopping}\n"
+            f"  Validation Fraction: {args.validation_fraction}\n"
+            f"  n_iter_no_change: {args.n_iter_no_change}\n"
+            f"  Averaged: {args.average}\n"
+            f"  Random State: {args.random_state}\n"
         )
         with open("model_summary.txt", "w") as f:
             f.write(summary_text)
